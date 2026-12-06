@@ -4,6 +4,7 @@ It is a simple month calendar based on boostrap 5 and this calendar can display 
 
 ## Change log
 
+* 2.0.0 :: UPD :: Breaking change: jQuery is no longer required (plain DOM API). The selector can also be a DOM element. Event titles, responsible persons and texts are HTML-escaped. Fix: events outside the displayed grid and the details of overlapping events.
 * 1.7.0 :: UPD :: The calendar supports canceled events and the event coloring is adjusted.
 * 1.6.0 :: UPD :: Add an appointment counter.
 * 1.5.1 :: FIX :: The calendar can display open-ended events correctly.
@@ -29,45 +30,49 @@ Here is the link to my TYPO3 project: [Typo3 extension for object lending](https
 
 ## Instructions
 
-1. Import the important script sources
+1. Import Bootstrap 5 (CSS and JS) and the calendar script. jQuery is **not** needed anymore.
 
 ```html
-<!-- imports boostrap 5 -->
+<!-- imports bootstrap 5 css -->
+<link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC"
+    crossorigin="anonymous">
+<!-- imports bootstrap 5 js -->
 <script
     src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
     crossorigin="anonymous">
 </script>
-<!-- imports jquery -->
-<script
-    src="https://cdn.jsdelivr.net/npm/jquery@3.7.0/dist/jquery.min.js" integrity="sha256-2Pmvv0kuTBOenSvLm6bvfBSSHrUJ+3A7x6P5Ebd07/g=" crossorigin="anonymous">
-</script>
-<!-- imports calendar.js -->
-<script
-    src="../../javascript/src/calendar.js">
-</script>
+<!-- imports calendar.js (adjust the path) -->
+<script src="javascript/src/calendar.js"></script>
 ```
 
-1. Create the target &lt;div>-tag
+2. Create the target &lt;div>-tag
 
 ```html
-<div id="calendar" defer="defer">Calendar</div>
+<div id="calendar">Calendar</div>
 ```
 
-Hint: If you do not know, what does "defer" mean? [Defer](https://www.w3schools.com/tags/att_script_defer.asp) ensures that the script is executed at the end of loading.
-
-2. Render the calendar
+3. Render the calendar (the script must run after the &lt;div> exists, e.g. place it behind the &lt;div> or run it on `DOMContentLoaded`)
 
 ```js
- new Calendar('#calendar', 'en', {}).renderCalendar([]);
+new Calendar('#calendar', 'en', {}).importEvents([]).renderCalendar();
 ```
 
 ### Parameters
 
-* "#calendar"  is the &lt;div> tag selector
+* "#calendar"  is the &lt;div> tag selector (a CSS selector string or a DOM element). The calendar instance is available as `element.calendar`.
 * "en" is the language (Currently english and german are supported.)
 * "{}" can contain additional properties. (by example: you can add a new language or you can change colors.)
-* "[]" is an array with your events.
+* "[]" (`importEvents`) is an array with your events. You can call `importEvents` repeatedly, e.g. to add events of other months loaded via AJAX.
+* `renderCalendar()` renders the calendar.
+
+### Event fields and HTML
+
+* `title`, `responsible` and the texts are plain text and are HTML-escaped by the calendar.
+* `description` may contain HTML. Sanitize it if it comes from an untrusted source.
 
 ### Here is a greater example
 
@@ -79,7 +84,7 @@ Hint: If you do not know, what does "defer" mean? [Defer](https://www.w3schools.
           btnToday: 'Go to today' // change the button text of today
         }
       }
-    }).renderCalendar([
+    }).importEvents([
       {
         start: '2023-05-23T11:10', // start time of the event
         end: '2023-05-27T17:30',// end time of the event
@@ -105,5 +110,25 @@ Hint: If you do not know, what does "defer" mean? [Defer](https://www.w3schools.
         responsible: 'The pinky and the brain',
         backgroundColor: '#ccccff',
       },
-    ]);
+    ]).renderCalendar();
 ```
+
+### Event fields
+
+| Field | Description |
+| --- | --- |
+| `start`, `end` | Start and end (`2023-05-23`, `2023-05-23T11:10` or `2023-05-23 11:10:00`). `end` may be omitted (open-ended event). |
+| `title` | Title (plain text) |
+| `description` | Description (HTML allowed) |
+| `responsible` | Responsible person (plain text) |
+| `backgroundColor` | Background color |
+| `striped` | `true`: striped background |
+| `canceled` | `true`: the event is shown as canceled |
+| `cssClass` | Optional CSS class for the event box (instead of the background color) |
+| `idx` | Optional unique id (events with the same id are replaced) |
+
+### Properties
+
+All properties are optional and can be overridden in the third constructor parameter:
+`todayBgColor`, `primaryLightColor`, `outOfFocusColor`, `weekendColor`, `dayBoxHeight`, `withAppointmentSymbol`, `withAppointmentColor`, `displayAppointmentCounter`, `canceledAppointmentSymbol`, `maxPastMonth`, `maxFutureMonth` (a value below 0 means no limit), `currentDay` (initial date), `formatter`, `texts`, `monthSelectorsReference(calendar)` and `updateMonthButtonHook(calendar, offset)`.
+See the top of [calendar.js](javascript/src/calendar.js) for defaults and comments.
